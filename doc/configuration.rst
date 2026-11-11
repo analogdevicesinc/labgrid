@@ -2530,13 +2530,31 @@ Arguments:
 OpenOCDDriver
 ~~~~~~~~~~~~~
 An :any:`OpenOCDDriver` controls *OpenOCD* to bootstrap a target with a
-bootloader.
+bootloader or to debug it.
 
-The driver disables OpenOCD's GDB, telnet and TCL server ports. It does not
-provide a lifecycle to expose or stop these server interfaces, and disabling
-them allows multiple bootstrap operations to run concurrently on one exporter.
-Configurations which require a server interface can re-enable it with an
-appropriate command before ``init``.
+The driver disables OpenOCD's GDB, telnet and TCL server ports.
+This allows multiple bootstrap operations to run concurrently on one exporter.
+
+For debugging, ``start()`` runs OpenOCD with the requested ``gdb``, ``telnet``
+and ``tcl`` servers until ``stop()`` is called or the driver is deactivated,
+and returns the local TCP ports to connect to.
+OpenOCD listens only on the loopback interface of the host of the debug
+adapter, ports on an exporter are forwarded through SSH.
+
+.. code-block:: python
+
+   openocd = target.get_driver("DebugProtocol")
+   ports = openocd.start({"gdb": None, "telnet": 4444})  # None: a free port
+   # {"gdb": [41233], "telnet": [4444]}, a GDB port for each OpenOCD target
+   subprocess.run(["gdb", "--batch", "-ex", f"target extended-remote localhost:{ports['gdb'][0]}", ...])
+   openocd.stop()
+
+- While the debug server runs, ``load()`` and ``execute()`` cannot be used.
+- GDB halts the target when it connects, by OpenOCD's default ``gdb-attach``
+  event.
+- The output of OpenOCD is logged, see it with ``labgrid-client -v``.
+- Prefer free ports: if the labgrid process is killed, the SSH connection to
+  the exporter keeps a given local port in use for up to 5 minutes.
 
 Note that OpenOCD supports specifying USB paths since
 `a1b308ab <https://sourceforge.net/p/openocd/code/ci/a1b308ab/>`_ which was released with v0.11.
@@ -2555,6 +2573,7 @@ Binds to:
 
 Implements:
   - :any:`BootstrapProtocol`
+  - :any:`DebugProtocol`
 
 .. code-block:: yaml
 
@@ -2568,6 +2587,14 @@ Implements:
      - 'svf -quiet {filename}'
      - 'exit'
 
+.. code-block:: yaml
+
+   OpenOCDDriver:
+     board_config: 'stm32f746g-disco.cfg'
+     debug_commands:
+     - 'init'
+     - 'reset halt'
+
 Arguments:
   - config (str/list): optional, OpenOCD configuration file(s)
   - search (str): optional, include search path for scripts
@@ -2575,6 +2602,9 @@ Arguments:
   - interface_config (str): optional, interface config in the ``openocd/scripts/interface/`` directory
   - board_config (str): optional, board config in the ``openocd/scripts/board/`` directory
   - load_commands (list of str): optional, load commands to use instead of ``init``, ``bootstrap {filename}``, ``shutdown``
+  - debug_commands (list of str): optional, commands to start the debug server with,
+    ``init`` is always run after them. Commands which need an initialized target, such as
+    ``reset halt``, must come after an explicit ``init``. They must not ``shutdown``.
 
 OpenFPGALoaderDriver
 ~~~~~~~~~~~~~~~~~~~~
