@@ -1,3 +1,4 @@
+import argparse
 import pytest
 from shutil import which
 import socket
@@ -7,6 +8,7 @@ from labgrid.driver.exception import ExecutionError
 from labgrid.resource.remote import NetworkUSBDebugger
 from labgrid.resource.udev import USBDebugger
 from labgrid.driver.openocddriver import OpenOCDDriver
+from labgrid.remote.client import ClientSession, UserError
 from labgrid.util.helper import get_free_port
 
 
@@ -166,3 +168,44 @@ def test_openocd_debug_server_remote(target, agent, mocker, proxy_required):
 
     ssh.remove_port_forward.assert_called_once_with("localhost", 4000)
     wrapper.return_value.close.assert_called_once()
+
+
+@pytest.fixture
+def client_session(target, mocker):
+    """A labgrid-client session for a place which provides the target."""
+    session = object.__new__(ClientSession)
+    session.args = argparse.Namespace(name=None, gdb=None, telnet=None, tcl=None)
+    session.get_acquired_place = lambda: argparse.Namespace(name="test")
+    session._get_target = lambda place: target
+    mocker.patch("labgrid.remote.client.time", **{"sleep.side_effect": KeyboardInterrupt})
+    return session
+
+
+def test_openocd_client_debug(client_session, debug_driver, agent, capsys):
+    client_session.debug()
+
+    out = capsys.readouterr().out
+    assert "gdb server listening on localhost:4000\ngdb server listening on localhost:4001\n" in out
+    assert agent.start.call_args.args[1] == ["gdb"]
+    agent.stop.assert_called_once()
+
+    agent.start.return_value = {"ports": {"telnet": [4444], "tcl": [4003]}, "output": []}
+    client_session.args.telnet = 4444
+    client_session.args.tcl = 0
+
+    client_session.debug()
+
+    out = capsys.readouterr().out
+    assert out.startswith("telnet server listening on localhost:4444\ntcl server listening on localhost:4003\n")
+    command, services = agent.start.call_args.args
+    assert {"gdb_port disabled", "telnet_port 4444", "tcl_port 0"} <= set(command)
+    assert services == ["telnet", "tcl"]
+
+
+def test_openocd_client_debug_server_exits(client_session, debug_driver, agent):
+    agent.get_status.return_value = False
+
+    with pytest.raises(UserError, match="debug server exited"):
+        client_session.debug()
+
+    agent.stop.assert_called_once()
