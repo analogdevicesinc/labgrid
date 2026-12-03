@@ -1251,7 +1251,14 @@ class ClientSession:
         name = self.args.name
 
         drv = self._get_driver_or_new(target, "FlashScriptDriver", name=name)
-        drv.flash(script=self.args.script, args=self.args.script_args or None)
+        script = self.args.script
+        args = self.args.script_args
+        if drv.tool is not None and script is not None:
+            args = [script, *args]
+            script = None
+        elif script is None and drv.script is None and drv.tool is None:
+            raise UserError("no script given and no script or tool configured for the FlashScriptDriver")
+        drv.flash(script=script, args=args or None)
 
     def bootstrap(self):
         place = self.get_acquired_place()
@@ -2296,7 +2303,7 @@ def get_parser(auto_doc_mode=False) -> "argparse.ArgumentParser | AutoProgramArg
     subparser.set_defaults(func=ClientSession.fastboot)
 
     subparser = subparsers.add_parser("flashscript", help="Run arbitrary script with arguments to flash device")
-    subparser.add_argument("script", help="Flashing script")
+    subparser.add_argument("script", nargs="?", help="Flashing script (omit if the driver has a tool configured)")
     subparser.add_argument("script_args", metavar="ARG", nargs=argparse.REMAINDER, help="script arguments")
     subparser.add_argument("--name", "-n", help="optional resource name")
     subparser.set_defaults(func=ClientSession.flashscript)

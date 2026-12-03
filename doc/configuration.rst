@@ -3907,6 +3907,12 @@ device:
 
 A script passed explicitly to ``flash()`` takes precedence over the configured
 ``tool``.
+With a ``tool`` configured, ``labgrid-client flashscript`` passes all its
+arguments to the tool, replacing the configured ``args``:
+
+.. code-block:: bash
+
+   $ labgrid-client flashscript -- '{device.devnode}' /path/on/exporter
 
 Additional arguments may be passed with the ``args`` parameter.
 These arguments will be expanded as `Python format strings
