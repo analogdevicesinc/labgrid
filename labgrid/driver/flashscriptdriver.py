@@ -21,10 +21,21 @@ class FlashScriptDriver(Driver):
         default=None,
         validator=attr.validators.optional(attr.validators.instance_of(str)),
     )
+    tool = attr.ib(
+        default=None,
+        validator=attr.validators.optional(attr.validators.instance_of(str)),
+    )
     args = attr.ib(
         default=attr.Factory(list),
         validator=attr.validators.optional(attr.validators.instance_of(list)),
     )
+
+    def __attrs_post_init__(self):
+        super().__attrs_post_init__()
+        if self.script is not None and self.tool is not None:
+            raise ValueError("script and tool are mutually exclusive")
+        if self.tool is not None and self.target.env:
+            self.tool = self.target.env.config.get_tool(self.tool)
 
     def on_activate(self):
         pass
@@ -36,22 +47,27 @@ class FlashScriptDriver(Driver):
     @step(args=["script"])
     def flash(self, script=None, args=None, timeout=None):
         """
-        Transfers and remotely executes the script
+        Runs the flashing program on the host of the bound device.
+
+        Without a script, the configured tool is run as-is, nothing is
+        transferred. Otherwise the script is transferred first.
 
         Args:
             script (str): optional, path to the script to write to bound Flashable Device
         """
-        if script is None and self.script is not None:
+        if script is None and self.tool is None and self.script is not None:
             script = self.target.env.config.get_image_path(self.script)
-        assert script, "flash requires a script"
+        assert script or self.tool, "flash requires a script or a tool"
 
         if args is None:
             args = self.args
 
-        mf = ManagedFile(script, self.device)
-        mf.sync_to_resource()
-
-        cmd = [mf.get_remote_path()] + [a.format(device=self.device, file=mf) for a in args]
+        if script:
+            mf = ManagedFile(script, self.device)
+            mf.sync_to_resource()
+            cmd = [mf.get_remote_path()] + [a.format(device=self.device, file=mf) for a in args]
+        else:
+            cmd = [self.tool] + [a.format(device=self.device) for a in args]
 
         self.logger.debug("Running command '%s'", " ".join(cmd))
         processwrapper.check_wrapped_output(

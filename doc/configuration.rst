@@ -3881,6 +3881,10 @@ Implements:
 Arguments:
   - script (str): optional, key in :ref:`images <labgrid-device-config-images>`
     containing the script to execute for writing of the flashable device
+  - tool (str): optional, program already installed on the host providing the
+    device, looked up in the ``tools`` section of the environment config
+    (defaults to the name itself, i.e. ``$PATH`` on that host). Mutually
+    exclusive with ``script``.
   - args (list of str): optional, list of arguments for flash script execution
 
 The FlashScriptDriver allows running arbitrary programs to flash a device.
@@ -3889,6 +3893,20 @@ flash.
 A target image can be bundled with these programs using a tool like `makeself
 <https://makeself.io/>`_,
 which can then be executed by labgrid to flash the device using this driver.
+
+If the flashing program is installed on the exporter instead, use ``tool``.
+Nothing is transferred and the program is run as-is on the host providing the
+device:
+
+.. code-block:: yaml
+
+   FlashScriptDriver:
+     tool: 'flash-device'
+     args:
+       - '{device.devnode}'
+
+A script passed explicitly to ``flash()`` takes precedence over the configured
+``tool``.
 
 Additional arguments may be passed with the ``args`` parameter.
 These arguments will be expanded as `Python format strings
@@ -3919,6 +3937,7 @@ Key        Description
 ========== =========================================================
 ``device`` The :any:`Resource` bound to the driver
 ``file``   The :any:`ManagedFile` used to track the flashable script
+           (not available with ``tool``)
 ========== =========================================================
 
 Properties of these keys can be selected using the Python format string syntax,
