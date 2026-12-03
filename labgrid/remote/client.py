@@ -1251,7 +1251,7 @@ class ClientSession:
         name = self.args.name
 
         drv = self._get_driver_or_new(target, "FlashScriptDriver", name=name)
-        drv.flash(script=self.args.script, args=self.args.script_args)
+        drv.flash(script=self.args.script, args=self.args.script_args or None)
 
     def bootstrap(self):
         place = self.get_acquired_place()
