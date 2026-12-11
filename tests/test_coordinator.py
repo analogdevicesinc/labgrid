@@ -240,6 +240,67 @@ def test_cleanup_exporter_ignores_request_task_error():
     asyncio.run(run())
 
 
+class FakeClientContext:
+    def peer(self):
+        return "peer"
+
+    def invocation_metadata(self):
+        return ()
+
+    def done(self):
+        return True
+
+    def cancelled(self):
+        return True
+
+
+async def run_client_stream_until_disconnect(request_iterator):
+    coordinator = object.__new__(Coordinator)
+    coordinator.clients = {}
+    coordinator.loop = asyncio.get_running_loop()
+
+    stream = coordinator.ClientStream(request_iterator, FakeClientContext())
+    reader = asyncio.create_task(stream.__anext__())
+    for _ in range(3):
+        await asyncio.sleep(0)
+    reader.cancel()
+    with pytest.raises(StopAsyncIteration):
+        await reader
+
+    return coordinator
+
+
+def test_client_stream_disconnect_before_startup(caplog):
+    async def request_iterator():
+        return
+        yield
+
+    async def run():
+        coordinator = await run_client_stream_until_disconnect(request_iterator())
+        assert coordinator.clients == {}
+
+    with caplog.at_level("INFO"):
+        asyncio.run(run())
+
+    assert "Never received startup from peer peer that disconnected" in caplog.text
+
+
+def test_client_stream_request_task_error(caplog):
+    async def request_iterator():
+        raise RuntimeError("request iterator failed")
+        yield
+
+    async def run():
+        coordinator = await run_client_stream_until_disconnect(request_iterator())
+        assert coordinator.clients == {}
+
+    with caplog.at_level("INFO"):
+        asyncio.run(run())
+
+    assert "error in client message handler" in caplog.text
+    assert "request iterator failed" in caplog.text
+
+
 def test_coordinator_place_acquire(coordinator, coordinator_place):
     stub = coordinator_place
     res = stub.AcquirePlace(labgrid_coordinator_pb2.AcquirePlaceRequest(placename="test"))
