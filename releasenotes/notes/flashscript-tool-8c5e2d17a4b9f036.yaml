@@ -1,0 +1,7 @@
+---
+features:
+  - |
+    The FlashScriptDriver has a new ``tool`` argument to run a flashing program
+    that is already installed on the host providing the device, without
+    transferring a script first. It is resolved via the ``tools`` section of
+    the environment config, like the tools of other drivers.

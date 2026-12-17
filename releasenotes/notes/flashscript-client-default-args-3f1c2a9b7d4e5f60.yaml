@@ -1,0 +1,6 @@
+---
+fixes:
+  - |
+    ``labgrid-client flashscript`` no longer discards the ``args`` configured
+    for the FlashScriptDriver when no script arguments are given on the
+    command line.

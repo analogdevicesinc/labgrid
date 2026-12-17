@@ -1,0 +1,6 @@
+---
+features:
+  - |
+    The script argument of ``labgrid-client flashscript`` is now optional if
+    the FlashScriptDriver has a ``tool`` configured. All arguments on the
+    command line are then passed to the tool.
