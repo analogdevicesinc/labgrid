@@ -195,6 +195,7 @@ class TestNetworkPowerDriver:
         get = mocker.patch('requests.get')
         get.return_value.text = '1'
         mocker.patch('requests.put')
+        m_sleep = mocker.patch('time.sleep')
 
         index = '1'
         NetworkPowerPort(target, 'power', model=backend, host=host, index=index)
@@ -203,6 +204,7 @@ class TestNetworkPowerDriver:
         target.activate(d)
 
         d.cycle()
+        m_sleep.assert_called_once_with(d.delay)
         assert d.get() is True
 
         # the called URL should be similar to the one configured in the resource, but with
@@ -226,6 +228,7 @@ class TestNetworkPowerDriver:
         get = mocker.patch('requests.get')
         get.return_value.text = '{"ison": true}'
         mocker.patch('requests.post')
+        m_sleep = mocker.patch('time.sleep')
 
         index = '0'
         NetworkPowerPort(target, 'power', model='shelly_gen1', host=host, index=index)
@@ -233,6 +236,7 @@ class TestNetworkPowerDriver:
         target.activate(d)
 
         d.cycle()
+        m_sleep.assert_called_once_with(d.delay)
         assert d.get() is True
 
         # the called URL should be similar to the one configured in the resource, but with
@@ -283,6 +287,7 @@ class TestNetworkPowerDriver:
 
     def test_create_ubus_backend(self, target, mocker):
         post = mocker.patch("requests.post")
+        m_sleep = mocker.patch("time.sleep")
         post.return_value.json.return_value = {
             "jsonrpc": "2.0",
             "id": 1,
@@ -312,6 +317,7 @@ class TestNetworkPowerDriver:
         target.activate(d)
 
         d.cycle()
+        m_sleep.assert_called_once_with(d.delay)
         assert d.get() is True
 
     def test_import_backends(self):
@@ -322,7 +328,6 @@ class TestNetworkPowerDriver:
         import labgrid.driver.power.digitalloggers_restapi
         import labgrid.driver.power.eth008
         import labgrid.driver.power.gude
-        import labgrid.driver.power.gude8210
         import labgrid.driver.power.gude24
         import labgrid.driver.power.netio
         import labgrid.driver.power.netio_kshell
@@ -339,6 +344,7 @@ class TestNetworkPowerDriver:
     def test_import_backend_eaton(self):
         pytest.importorskip("pysnmp")
         import labgrid.driver.power.eaton
+        import labgrid.driver.power.gude8210
 
     def test_import_backend_tplink(self):
         pytest.importorskip("kasa")
