@@ -115,41 +115,27 @@ allow missing resources for matches when locking the place
 .UNINDENT
 .SS labgrid\-client adb
 .sp
-Run Android Debug Bridge
+run Android Debug Bridge
 .INDENT 0.0
 .INDENT 3.5
 .sp
 .EX
-usage: labgrid\-client adb [\-\-name NAME] ... {scrcpy} ...
+usage: labgrid\-client adb [\-\-name NAME] ...
 .EE
 .UNINDENT
 .UNINDENT
 .INDENT 0.0
 .TP
-.B adb_args
-adb command to execute (e.g. \(aqshell\(aq, \(aqdevices\(aq, etc.)
+.B arg
+adb arguments (e.g. \(aqshell\(aq, \(aqdevices\(aq)
 .UNINDENT
 .INDENT 0.0
 .TP
 .B \-\-name <name>, \-n <name>
 optional resource name
 .UNINDENT
-.SS labgrid\-client adb ... scrcpy
 .sp
-Run scrcpy to remote control an android device
-.INDENT 0.0
-.INDENT 3.5
-.sp
-.EX
-usage: labgrid\-client adb ... scrcpy [\-\-name NAME]
-.EE
-.UNINDENT
-.UNINDENT
-.INDENT 0.0
-.TP
-.B \-\-name <name>, \-n <name>
-optional resource name
-.UNINDENT
+Use \(aqadb scrcpy [ARG ...]\(aq to run scrcpy to remote control the android device instead.
 .SS labgrid\-client add\-alias
 .sp
 add an alias to a place
@@ -302,6 +288,38 @@ create a new place with the name specified via \-\-place or the LG_PLACE environ
 usage: labgrid\-client create
 .EE
 .UNINDENT
+.UNINDENT
+.SS labgrid\-client debug
+.sp
+Start a debug server for the target and forward its services to local ports. Without a service option, the GDB server is started. The environment config must have a driver for it, for example an OpenOCDDebugDriver.
+.INDENT 0.0
+.INDENT 3.5
+.sp
+.EX
+usage: labgrid\-client debug [\-\-gdb [PORT]] [\-\-telnet [PORT]] [\-\-tcl [PORT]]
+                            [\-\-name NAME]
+.EE
+.UNINDENT
+.UNINDENT
+.INDENT 0.0
+.TP
+.B \-\-gdb <port>
+start the GDB server, the following ports are used for further cores (default port: a free port)
+.UNINDENT
+.INDENT 0.0
+.TP
+.B \-\-telnet <port>
+start the telnet server (default port: a free port)
+.UNINDENT
+.INDENT 0.0
+.TP
+.B \-\-tcl <port>
+start the TCL server (default port: a free port)
+.UNINDENT
+.INDENT 0.0
+.TP
+.B \-\-name <name>, \-n <name>
+optional driver name
 .UNINDENT
 .SS labgrid\-client del\-alias
 .sp
